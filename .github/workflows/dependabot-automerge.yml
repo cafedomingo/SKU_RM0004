@@ -5,8 +5,6 @@ on: pull_request
 permissions: {}
 
 jobs:
-  # Turns on auto-merge for Dependabot's minor and patch updates. The merge itself waits for
-  # the ruleset's required checks; majors stay manual.
   automerge:
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'cafedomingo/SKU_RM0004'
     runs-on: ubuntu-latest
