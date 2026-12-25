@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -150,5 +151,23 @@ func TestDiagnosticThrottleStates(t *testing.T) {
 				t.Errorf("throttle=%#x: got color 0x%04X, want 0x%04X", tt.throttle, row.color, tt.wantColor)
 			}
 		})
+	}
+}
+
+// Page flips send only the changed regions plus the scrub band, not a full frame.
+func TestDiagnosticDrawsChangedRegions(t *testing.T) {
+	disp := &recordingDisplay{}
+	d := &diagnosticScreen{disp: disp, collector: diagMock()}
+
+	var front st7735.Framebuffer
+	for tick := range 3 {
+		d.Update(diagCfg())
+		want := append(st7735.DiffRegions(&front, &d.back), scrubBand(tick*scrubRows))
+		disp.regions = nil
+		d.Draw()
+		if !slices.Equal(disp.regions, want) {
+			t.Errorf("tick %d: sent %v, want %v", tick, disp.regions, want)
+		}
+		front = d.back
 	}
 }
