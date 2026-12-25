@@ -25,6 +25,7 @@ type diagRow struct {
 type diagnosticScreen struct {
 	disp      st7735.Display
 	collector sysinfo.Collector
+	panel     panelSync
 	back      st7735.Framebuffer
 	page      int
 	rows      []diagRow
@@ -68,7 +69,7 @@ func (d *diagnosticScreen) Update(cfg config.Config) {
 }
 
 func (d *diagnosticScreen) Draw() {
-	drawAll(d.disp, &d.back)
+	d.panel.drawChanged(d.disp, &d.back)
 }
 
 func collectDiagData(c sysinfo.Collector) []diagRow {

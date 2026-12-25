@@ -51,11 +51,3 @@ func (p *panelSync) drawChanged(disp st7735.Display, back *st7735.Framebuffer) {
 	p.scrubY = (p.scrubY + h) % st7735.Height
 	p.front = *back
 }
-
-// drawAll sends the entire back buffer to the display.
-func drawAll(disp st7735.Display, back *st7735.Framebuffer) {
-	if disp == nil {
-		return
-	}
-	disp.SendFull(back)
-}
