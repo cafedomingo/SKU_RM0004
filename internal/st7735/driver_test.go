@@ -34,8 +34,8 @@ func TestSendRegionFraming(t *testing.T) {
 	d.SendRegion(Region{X: 0, Y: 10, W: Width, H: 2}, &fb)
 
 	want := [][]byte{
-		{regXCoord, 0, Width - 1},               // column window
-		{regYCoord, 10 + yOffset, 11 + yOffset}, // row window with panel offset
+		{regXCoord, 0, Width - 1}, // column window
+		{regYCoord, 34, 35},       // rows 10-11 shifted by the panel's 24-row offset
 		{regCharData, 0x00, 0x00},
 		{regSync, 0x00, 0x01},
 		{regBurstWrite, 0x00, 0x01}, // burst on
@@ -106,7 +106,7 @@ func TestSendRegionPartialFraming(t *testing.T) {
 	if got, want := fake.writes[0], []byte{regXCoord, 82, 159}; !bytes.Equal(got, want) {
 		t.Errorf("column window = %v, want %v", got, want)
 	}
-	if got, want := fake.writes[1], []byte{regYCoord, 37 + yOffset, 54 + yOffset}; !bytes.Equal(got, want) {
+	if got, want := fake.writes[1], []byte{regYCoord, 61, 78}; !bytes.Equal(got, want) {
 		t.Errorf("row window = %v, want %v", got, want)
 	}
 
