@@ -16,7 +16,7 @@ func TestColumnsDiffSeparately(t *testing.T) {
 		screen func(sysinfo.Collector) Screen
 		sepY   int
 	}{
-		{"dashboard", func(c sysinfo.Collector) Screen { return &dashboardScreen{collector: c} }, 30},
+		{"dashboard", func(c sysinfo.Collector) Screen { return &dashboardScreen{collector: c} }, dashSepY},
 		{"sparkline", func(c sysinfo.Collector) Screen { return &sparklineScreen{collector: c} }, sepY},
 	}
 	// Empty vs full bars and graphs, so changed pixels reach both gutter edges.
@@ -31,19 +31,19 @@ func TestColumnsDiffSeparately(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var left, right bool
+			perStrip := map[int]int{}
 			for _, r := range st7735.DiffRegions(render(tt.screen, 0), render(tt.screen, 100)) {
-				if r.Y <= tt.sepY {
-					continue
-				}
-				left = left || r.X+r.W <= st7735.Width/2
-				right = right || r.X >= st7735.Width/2
-				if r.X < st7735.Width/2 && r.X+r.W > st7735.Width/2 {
-					t.Errorf("region %+v spans both columns", r)
+				if r.Y > tt.sepY {
+					perStrip[r.Y]++
 				}
 			}
-			if !left || !right {
-				t.Errorf("want changed regions in both columns, got left=%v right=%v", left, right)
+			if len(perStrip) == 0 {
+				t.Fatal("no changed strips below the separator")
+			}
+			for y, n := range perStrip {
+				if n != 2 {
+					t.Errorf("strip at y=%d diffs as %d regions, want one per column", y, n)
+				}
 			}
 		})
 	}
