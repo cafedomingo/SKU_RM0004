@@ -131,9 +131,8 @@ Screen.Draw()   ──► DiffRegions(front, back) ──► []Region ──► 
    the gap than to re-frame)
 ```
 
-The two-column screen layouts split naturally into per-column regions: the
-sparkline gutter is x=77..81 (18px graph strips, gap area 90) and the dashboard
-gutter is x=76..83 (6px bars, gap area 48), both >= 32.
+The two-column screen layouts rely on this: each gutter is wide enough that
+its columns diff as separate regions (`TestColumnsDiffSeparately`).
 
 `SendRegion` serializes the rectangle row by row straight from the framebuffer
 (rows are `Width` pixels apart in memory), so callers never copy pixels.
