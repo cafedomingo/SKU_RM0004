@@ -114,6 +114,8 @@ func (d *display) burstSend(data []byte) {
 			d.logger.Warn("burst send failed", "offset", offset, "error", err)
 		}
 		offset += chunk
+		// Sleep overshoots to ~1.1ms on a Pi, and that actual gap is what tested
+		// stable. A precise timer or busy-wait would go below it; see README.md.
 		time.Sleep(time.Duration(burstDelayUS) * time.Microsecond)
 	}
 }

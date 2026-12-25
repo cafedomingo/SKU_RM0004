@@ -38,11 +38,13 @@ func (d *dashboardScreen) Draw() {
 	d.panel.drawChanged(d.disp, &d.back)
 }
 
+// dashSepY is the y coordinate of the separator between header and metrics.
+const dashSepY = 30
+
 func (d *dashboardScreen) render(fb *st7735.Framebuffer, cfg config.Config) {
 	const (
 		margin = 2
 		ipY    = 18
-		sepY   = 30
 	)
 
 	headerFont := font.Spleen8x16
@@ -67,7 +69,7 @@ func (d *dashboardScreen) render(fb *st7735.Framebuffer, cfg config.Config) {
 	}
 
 	// Separator
-	fb.Rect(0, sepY, st7735.Width, 1, theme.ColorSep)
+	fb.Rect(0, dashSepY, st7735.Width, 1, theme.ColorSep)
 
 	// Clamp display values to minimum 1% so bars are always visible
 	cpu := max(d.collector.CPUPercent(), 1)
