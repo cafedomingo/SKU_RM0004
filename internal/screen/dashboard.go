@@ -82,14 +82,12 @@ func (d *dashboardScreen) render(fb *st7735.Framebuffer, cfg config.Config) {
 		rightX = 84
 		row1Y  = 34
 		row2Y  = 56
-
-		tempBarFullC = 100 // °C that fills the TEMP bar
 	)
 
 	tempStr := format.Temp(temp, cfg.TempUnit == config.TempFahrenheit)
 
 	drawMetric(fb, metricFont, leftX, row1Y, "CPU:", format.Pct(cpu), cpu, theme.CPUColor(cpu))
-	drawMetric(fb, metricFont, rightX, row1Y, "TEMP:", tempStr, min(temp, tempBarFullC), theme.TempColor(temp))
+	drawMetric(fb, metricFont, rightX, row1Y, "TEMP:", tempStr, temp, theme.TempColor(temp))
 	drawMetric(fb, metricFont, leftX, row2Y, "RAM:", format.Pct(ram), ram, theme.RAMColor(ram))
 	drawMetric(fb, metricFont, rightX, row2Y, "DISK:", format.Pct(disk), disk, theme.DiskColor(disk))
 }
