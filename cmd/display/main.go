@@ -22,6 +22,9 @@ var version = "dev"
 const (
 	i2cExpectedHz = 400000
 
+	// dtCellLen is the size of a device-tree property cell, a big-endian uint32.
+	dtCellLen = 4
+
 	// i2cClockFreqPath is the clock-frequency property of the I2C bus the
 	// display sits on, resolved via the adapter's of_node link so it works
 	// on any SoC without hardcoding the device-tree path.
@@ -84,11 +87,11 @@ func checkI2CSpeed(logger *slog.Logger) {
 		logger.Info("could not determine I2C bus speed", "error", err)
 		return
 	}
-	if len(data) < 4 {
+	if len(data) < dtCellLen {
 		logger.Warn("I2C clock frequency file too short", "path", i2cClockFreqPath, "len", len(data))
 		return
 	}
-	freq := binary.BigEndian.Uint32(data[:4])
+	freq := binary.BigEndian.Uint32(data[:dtCellLen])
 	if freq == i2cExpectedHz {
 		logger.Info("I2C bus speed", "hz", freq)
 	} else {

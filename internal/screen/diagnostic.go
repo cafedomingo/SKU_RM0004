@@ -73,7 +73,7 @@ func (d *diagnosticScreen) Draw() {
 }
 
 func collectDiagData(c sysinfo.Collector) []diagRow {
-	rows := make([]diagRow, 0, 15)
+	var rows []diagRow
 
 	// Row 0: hostname (header, no label)
 	rows = append(rows, diagRow{

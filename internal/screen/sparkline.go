@@ -1,6 +1,8 @@
 package screen
 
 import (
+	"math"
+
 	"github.com/cafedomingo/SKU_RM0004/internal/config"
 	"github.com/cafedomingo/SKU_RM0004/internal/font"
 	"github.com/cafedomingo/SKU_RM0004/internal/format"
@@ -17,6 +19,13 @@ const (
 	rightColX = 82 // x offset where the right column starts
 	sepY      = 35 // y coordinate of separator between header and graph
 	badgeGap  = 3  // pixel gap between adjacent badges/elements
+)
+
+// Ticker phases, in display order.
+const (
+	tickerHostname = iota
+	tickerIPv4
+	tickerIPv6
 )
 
 type sparklineScreen struct {
@@ -59,16 +68,15 @@ func (s *sparklineScreen) Draw() {
 
 // drawTicker renders the cycling ticker row at y=0.
 // All phases use the same color since they share the row.
-// Phase 0 = hostname, phase 1 = IPv4, phase 2 = IPv6.
 func drawTicker(fb *st7735.Framebuffer, f *font.Font, c sysinfo.Collector, s *sparklineScreen) {
 	var text string
 
 	switch s.tickerPhase {
-	case 0:
+	case tickerHostname:
 		text = c.Hostname()
-	case 1:
+	case tickerIPv4:
 		text = c.IPv4Address()
-	case 2:
+	case tickerIPv6:
 		text = c.IPv6Suffix()
 	}
 
@@ -77,8 +85,8 @@ func drawTicker(fb *st7735.Framebuffer, f *font.Font, c sysinfo.Collector, s *sp
 	// Advance: hostname -> ipv4 -> ipv6 (if available) -> hostname
 	s.tickerPhase++
 	hasIPv6 := c.IPv6Suffix() != "" && c.IPv6Suffix() != sysinfo.NoIPv6
-	if s.tickerPhase > 2 || (s.tickerPhase == 2 && !hasIPv6) {
-		s.tickerPhase = 0
+	if s.tickerPhase > tickerIPv6 || (s.tickerPhase == tickerIPv6 && !hasIPv6) {
+		s.tickerPhase = tickerHostname
 	}
 }
 
@@ -169,7 +177,7 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		color := theme.ThresholdColor(val, warn, crit)
 
 		// Bar height proportional to value, with rounding and 1px minimum
-		h := int((val*float64(graphH) + 50) / 100)
+		h := int(math.Round(val * graphH / 100))
 		if h < 1 {
 			h = 1
 		}

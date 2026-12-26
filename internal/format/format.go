@@ -11,8 +11,14 @@ const (
 	KB = 1024
 	MB = 1024 * 1024
 
-	secsPerHour = 60 * 60
-	secsPerDay  = 24 * secsPerHour
+	secsPerMinute = 60
+	secsPerHour   = 60 * secsPerMinute
+	secsPerDay    = 24 * secsPerHour
+
+	mhzPerGHz = 1000
+
+	fahrenheitPerCelsius = 9.0 / 5
+	fahrenheitOffset     = 32
 
 	aptBadgeMax = 99
 )
@@ -35,10 +41,10 @@ func Rate(bytes uint64) string {
 
 // Freq formats CPU frequency: "600MHz" or "1.8GHz"
 func Freq(mhz uint16) string {
-	if mhz < 1000 {
+	if mhz < mhzPerGHz {
 		return fmt.Sprintf("%dMHz", mhz)
 	}
-	return fmt.Sprintf("%.1fGHz", float64(mhz)/1000)
+	return fmt.Sprintf("%.1fGHz", float64(mhz)/mhzPerGHz)
 }
 
 // Uptime formats a duration: "1d 2h", "5h 12m", "42m"
@@ -46,7 +52,7 @@ func Uptime(d time.Duration) string {
 	seconds := int(d.Seconds())
 	days := seconds / secsPerDay
 	hours := (seconds % secsPerDay) / secsPerHour
-	minutes := (seconds % secsPerHour) / 60
+	minutes := (seconds % secsPerHour) / secsPerMinute
 
 	switch {
 	case days > 0:
@@ -73,7 +79,7 @@ func Pct(v float64) string {
 
 // CelsiusToF converts Celsius to Fahrenheit
 func CelsiusToF(c float64) float64 {
-	return c*9/5 + 32
+	return c*fahrenheitPerCelsius + fahrenheitOffset
 }
 
 // StringWidth returns the pixel width of s when rendered in the given font.
