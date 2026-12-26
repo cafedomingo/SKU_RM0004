@@ -166,7 +166,7 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		graphH   = 18
 		graphEnd = graphY + graphH - 1
 
-		pctHalf = 100 / 2 // added before dividing by 100 to round to nearest
+		pctHalf = 100 / 2
 	)
 
 	for i, val := range history {
