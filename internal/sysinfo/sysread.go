@@ -2,6 +2,7 @@ package sysinfo
 
 import (
 	"bufio"
+	"encoding/binary"
 	"fmt"
 	"log/slog"
 	"net"
@@ -23,17 +24,36 @@ const (
 	procDiskstatsPath = "/proc/diskstats"
 	sectorSize        = 512
 
+	// /proc/diskstats field indices.
+	diskstatsName         = 2
+	diskstatsReadOps      = 3
+	diskstatsReadSectors  = 5
+	diskstatsWriteOps     = 7
+	diskstatsWriteSectors = 9
+
+	// /proc/meminfo and /proc/mounts field indices.
+	meminfoValue = 1
+	mountsDevice = 0
+	mountsPoint  = 1
+
 	procRoutePath    = "/proc/net/route"
 	defaultRouteDest = "00000000"
+
+	// An IPv6 address is 8 colon-separated groups of 2 bytes.
+	ipv6Groups    = 8
+	ipv6GroupLen  = net.IPv6len / ipv6Groups
+	ipv6GroupBits = ipv6GroupLen * 8
 
 	linkSpeedPath = "/sys/class/net/%s/speed"
 	netStatPath   = "/sys/class/net/%s/statistics/%s"
 	thermalPath   = "/sys/class/thermal/thermal_zone0/temp"
+	milliCPerC    = 1000
 
 	cpuFreqPath    = "/sys/devices/system/cpu/cpu0/cpufreq/"
 	cpuFreqCurPath = cpuFreqPath + "scaling_cur_freq"
 	cpuFreqMinPath = cpuFreqPath + "cpuinfo_min_freq"
 	cpuFreqMaxPath = cpuFreqPath + "cpuinfo_max_freq"
+	kHzPerMHz      = 1000
 
 	dietpiRunPath    = "/run/dietpi"
 	dietpiAPTPath    = dietpiRunPath + "/.apt_updates"
@@ -173,17 +193,16 @@ func (r *linuxReader) DiskIOCounters() (read, write, readOps, writeOps uint64) {
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
-		if len(fields) < 10 {
+		if len(fields) <= diskstatsWriteSectors {
 			continue
 		}
-		name := fields[2]
-		if !isWholeDisk(name) {
+		if !isWholeDisk(fields[diskstatsName]) {
 			continue
 		}
-		rOps, _ := strconv.ParseUint(fields[3], 10, 64)
-		rSectors, _ := strconv.ParseUint(fields[5], 10, 64)
-		wOps, _ := strconv.ParseUint(fields[7], 10, 64)
-		wSectors, _ := strconv.ParseUint(fields[9], 10, 64)
+		rOps, _ := strconv.ParseUint(fields[diskstatsReadOps], 10, 64)
+		rSectors, _ := strconv.ParseUint(fields[diskstatsReadSectors], 10, 64)
+		wOps, _ := strconv.ParseUint(fields[diskstatsWriteOps], 10, 64)
+		wSectors, _ := strconv.ParseUint(fields[diskstatsWriteSectors], 10, 64)
 
 		read += rSectors * sectorSize
 		write += wSectors * sectorSize
@@ -205,10 +224,10 @@ func (r *linuxReader) readUint64File(path string) uint64 {
 
 func parseKBLine(line string) uint64 {
 	fields := strings.Fields(line)
-	if len(fields) < 2 {
+	if len(fields) <= meminfoValue {
 		return 0
 	}
-	v, _ := strconv.ParseUint(fields[1], 10, 64)
+	v, _ := strconv.ParseUint(fields[meminfoValue], 10, 64)
 	return v
 }
 
@@ -225,7 +244,7 @@ func (r *linuxReader) Temperature() float64 {
 		r.logger.Debug("failed to parse temperature", "err", err)
 		return 0
 	}
-	return float64(milliC) / 1000
+	return float64(milliC) / milliCPerC
 }
 
 func (r *linuxReader) DiskUsage() float64 {
@@ -271,11 +290,9 @@ func (r *linuxReader) InterfaceAddresses(name string) (ipv4, ipv6suffix string) 
 			ipv4 = ip4.String()
 		} else if ip6 := ipnet.IP.To16(); ip6 != nil && !ip6.IsLinkLocalUnicast() {
 			ones, _ := ipnet.Mask.Size()
-			firstGroup := ones / 16
 			var groups []string
-			for g := firstGroup; g < 8; g++ {
-				val := uint16(ip6[g*2])<<8 | uint16(ip6[g*2+1])
-				groups = append(groups, fmt.Sprintf("%x", val))
+			for g := ones / ipv6GroupBits; g < ipv6Groups; g++ {
+				groups = append(groups, fmt.Sprintf("%x", binary.BigEndian.Uint16(ip6[g*ipv6GroupLen:])))
 			}
 			if len(groups) > 0 {
 				ipv6suffix = "::" + strings.Join(groups, ":")
@@ -303,9 +320,9 @@ func (r *linuxReader) LinkSpeed(iface string) int {
 
 func (r *linuxReader) CPUFreq() CPUFreq {
 	return CPUFreq{
-		Cur: uint16(r.readUint64File(cpuFreqCurPath) / 1000),
-		Min: uint16(r.readUint64File(cpuFreqMinPath) / 1000),
-		Max: uint16(r.readUint64File(cpuFreqMaxPath) / 1000),
+		Cur: uint16(r.readUint64File(cpuFreqCurPath) / kHzPerMHz),
+		Min: uint16(r.readUint64File(cpuFreqMinPath) / kHzPerMHz),
+		Max: uint16(r.readUint64File(cpuFreqMaxPath) / kHzPerMHz),
 	}
 }
 
@@ -445,11 +462,11 @@ func diskMountPoints() []string {
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
-		if len(fields) < 2 {
+		if len(fields) <= mountsPoint {
 			continue
 		}
-		dev := fields[0]
-		mp := fields[1]
+		dev := fields[mountsDevice]
+		mp := fields[mountsPoint]
 		if strings.Contains(dev, "/sda") || strings.Contains(dev, "/nvme") {
 			result = append(result, mp)
 		}

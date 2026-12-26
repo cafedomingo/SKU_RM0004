@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
+	"math"
 	"os"
 	"slices"
 	"time"
@@ -14,11 +15,13 @@ import (
 	"github.com/cafedomingo/SKU_RM0004/internal/screen"
 	"github.com/cafedomingo/SKU_RM0004/internal/st7735"
 	"github.com/cafedomingo/SKU_RM0004/internal/sysinfo"
+	"github.com/cafedomingo/SKU_RM0004/internal/theme"
 )
 
 const scale = 5
 
 func main() {
+	//nolint:mnd // fixture values
 	mock := &sysinfo.MockCollector{
 		CPU: 47, RAM: 63, Disk: 42, Temp: 52,
 		Host:      "raspberrypi",
@@ -32,7 +35,7 @@ func main() {
 		APT:       3,
 		LinkSpeed: 1000,
 	}
-	cfg := config.Config{Screen: "dashboard", Refresh: 5 * time.Second, TempUnit: "C"}
+	cfg := config.Config{Screen: config.DefaultScreen, Refresh: config.DefaultRefresh, TempUnit: config.DefaultTempUnit}
 
 	fmt.Println("Rendering screenshots...")
 
@@ -62,7 +65,7 @@ func writePNG(path string, fb *st7735.Framebuffer) {
 	// Paletted images index colors with a uint8, so fall back to RGBA when a
 	// frame uses more than 256 distinct colors (possible with lerped colors).
 	var img draw.Image
-	if palette := collectPalette(fb); len(palette) <= 256 {
+	if palette := collectPalette(fb); len(palette) <= math.MaxUint8+1 {
 		img = image.NewPaletted(image.Rect(0, 0, w, h), palette)
 	} else {
 		img = image.NewRGBA(image.Rect(0, 0, w, h))
@@ -95,14 +98,12 @@ func writePNG(path string, fb *st7735.Framebuffer) {
 }
 
 func rgb565ToRGBA(c uint16) color.RGBA {
-	r5 := (c >> 11) & 0x1F
-	g6 := (c >> 5) & 0x3F
-	b5 := c & 0x1F
+	r5, g6, b5 := theme.SplitRGB565(c)
 	return color.RGBA{
-		R: uint8(r5<<3 | r5>>2),
-		G: uint8(g6<<2 | g6>>4),
-		B: uint8(b5<<3 | b5>>2),
-		A: 255,
+		R: r5<<3 | r5>>2,
+		G: g6<<2 | g6>>4,
+		B: b5<<3 | b5>>2,
+		A: math.MaxUint8,
 	}
 }
 
