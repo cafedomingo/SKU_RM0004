@@ -7,9 +7,16 @@ linters:
     - govet
     - ineffassign
     - misspell
+    - mnd
     - staticcheck
     - unconvert
     - unused
+
+  settings:
+    mnd:
+      # Percent scale.
+      ignored-numbers:
+        - "100"
 
   exclusions:
     rules:

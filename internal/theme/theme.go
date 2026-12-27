@@ -5,6 +5,15 @@
 // The RGB565 encoding is: ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 package theme
 
+// RGB565 channel layout.
+const (
+	rgb565RedShift   = 11
+	rgb565GreenShift = 5
+	rgb565RedMask    = 0x1F
+	rgb565GreenMask  = 0x3F
+	rgb565BlueMask   = 0x1F
+)
+
 // Display palette (RGB565).
 const (
 	ColorBG       uint16 = 0x0000 // black      (0x00,0x00,0x00)
@@ -127,18 +136,15 @@ func NetThresholds(linkSpeedMbps int) (warn, crit uint64) {
 // LerpColor linearly interpolates between two RGB565 colors.
 // t=0 returns a, t=1 returns b.
 func LerpColor(a, b uint16, t float32) uint16 {
-	// Extract RGB565 channels.
-	rA := uint8((a >> 11) & 0x1F)
-	gA := uint8((a >> 5) & 0x3F)
-	bA := uint8(a & 0x1F)
+	rA, gA, bA := SplitRGB565(a)
+	rB, gB, bB := SplitRGB565(b)
+	lerp := func(x, y uint8) uint16 { return uint16(float32(x) + t*float32(int(y)-int(x))) }
+	return lerp(rA, rB)<<rgb565RedShift | lerp(gA, gB)<<rgb565GreenShift | lerp(bA, bB)
+}
 
-	rB := uint8((b >> 11) & 0x1F)
-	gB := uint8((b >> 5) & 0x3F)
-	bB := uint8(b & 0x1F)
-
-	r := uint16(float32(rA) + t*float32(int(rB)-int(rA)))
-	g := uint16(float32(gA) + t*float32(int(gB)-int(gA)))
-	bl := uint16(float32(bA) + t*float32(int(bB)-int(bA)))
-
-	return (r << 11) | (g << 5) | bl
+// SplitRGB565 returns the 5-bit red, 6-bit green and 5-bit blue channels of c.
+func SplitRGB565(c uint16) (r, g, b uint8) {
+	return uint8(c >> rgb565RedShift & rgb565RedMask),
+		uint8(c >> rgb565GreenShift & rgb565GreenMask),
+		uint8(c & rgb565BlueMask)
 }

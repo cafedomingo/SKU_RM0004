@@ -1,6 +1,7 @@
 package st7735
 
 import (
+	"encoding/binary"
 	"fmt"
 	"io"
 	"log/slog"
@@ -25,6 +26,10 @@ const (
 	regXCoord     = 0x2A
 	regYCoord     = 0x2B
 	regCharData   = 0x2C
+
+	burstOff   = 0x00
+	burstOn    = 0x01
+	syncCommit = 0x01
 )
 
 // Display sends pixel data to the ST7735 LCD over I2C.
@@ -88,19 +93,19 @@ func (d *display) writeCommand(reg, hi, lo byte) {
 func (d *display) setAddressWindow(x0, y0, x1, y1 int) {
 	d.writeCommand(regXCoord, byte(x0), byte(x1))
 	d.writeCommand(regYCoord, byte(y0+yOffset), byte(y1+yOffset))
-	d.writeCommand(regCharData, 0x00, 0x00)
-	d.writeCommand(regSync, 0x00, 0x01)
+	d.writeCommand(regCharData, 0, 0)
+	d.writeCommand(regSync, 0, syncCommit)
 }
 
 // burstBegin enables burst-write mode on the I2C bridge.
 func (d *display) burstBegin() {
-	d.writeCommand(regBurstWrite, 0x00, 0x01)
+	d.writeCommand(regBurstWrite, 0, burstOn)
 }
 
 // burstEnd disables burst-write mode and syncs.
 func (d *display) burstEnd() {
-	d.writeCommand(regBurstWrite, 0x00, 0x00)
-	d.writeCommand(regSync, 0x00, 0x01)
+	d.writeCommand(regBurstWrite, 0, burstOff)
+	d.writeCommand(regSync, 0, syncCommit)
 }
 
 // burstSend writes data in chunks of burstMaxLen with inter-chunk delays.
@@ -127,7 +132,7 @@ func regionToBytes(r Region, fb *Framebuffer) []byte {
 	for row := r.Y; row < r.Y+r.H; row++ {
 		start := row*Width + r.X
 		for _, px := range fb.Pixels[start : start+r.W] {
-			buf = append(buf, byte(px>>8), byte(px))
+			buf = binary.BigEndian.AppendUint16(buf, px)
 		}
 	}
 	return buf

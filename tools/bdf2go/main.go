@@ -21,12 +21,16 @@ import (
 	"time"
 )
 
-const defaultSpleenVersion = "2.1.0"
+const (
+	defaultSpleenVersion = "2.1.0"
+	downloadTimeout      = 30 * time.Second
+	outputFileMode       = 0o644
+)
 
 // asciiPrintable populates m with the printable ASCII range and the degree sign,
 // which are common to all font sizes.
 func asciiPrintable(m map[rune]bool) {
-	for r := rune(32); r <= 126; r++ {
+	for r := ' '; r <= '~'; r++ {
 		m[r] = true
 	}
 	m[0x00B0] = true // °
@@ -39,7 +43,7 @@ var wantedRunes8x16 = func() map[rune]bool {
 	m[0x25BC] = true // ▼
 	m[0x25C6] = true // ◆
 	// Block elements ▁▂▃▄▅▆▇█
-	for r := rune(0x2581); r <= 0x2588; r++ {
+	for r := '▁'; r <= '█'; r++ {
 		m[r] = true
 	}
 	return m
@@ -118,14 +122,14 @@ type bdfSpec struct {
 
 func downloadAndExtractBDFs(version string, specs []bdfSpec) (map[string][]byte, error) {
 	url := fmt.Sprintf("https://github.com/fcambus/spleen/releases/download/%s/spleen-%s.tar.gz", version, version)
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := &http.Client{Timeout: downloadTimeout}
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("download: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode != 200 {
+	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("download: HTTP %d", resp.StatusCode)
 	}
 
@@ -227,6 +231,7 @@ func main() {
 	version := flag.String("version", defaultSpleenVersion, "Spleen release version")
 	flag.Parse()
 
+	//nolint:mnd // font dimensions, as named in each filename
 	specs := []bdfSpec{
 		{filename: "spleen-6x12.bdf", varName: "Spleen6x12", width: 6, height: 12, wanted: wantedRunes6x12},
 		{filename: "spleen-8x16.bdf", varName: "Spleen8x16", width: 8, height: 16, wanted: wantedRunes8x16},
@@ -257,7 +262,7 @@ func main() {
 	outPath := filepath.Join(filepath.Dir(thisFile), "..", "..", "internal", "font", "spleen.go")
 	outPath = filepath.Clean(outPath)
 
-	if err := os.WriteFile(outPath, []byte(src), 0644); err != nil {
+	if err := os.WriteFile(outPath, []byte(src), outputFileMode); err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("Wrote %s (%d bytes)", outPath, len(src))

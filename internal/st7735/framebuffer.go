@@ -8,6 +8,12 @@ const (
 
 	// bytesPerPixel is the wire size of one RGB565 pixel.
 	bytesPerPixel = 2
+
+	// glyphMSB is the leftmost pixel of a glyph row.
+	glyphMSB = 0x80
+
+	// barMinFill keeps any nonzero bar value visible.
+	barMinFill = 2
 )
 
 // Framebuffer holds a 160x80 RGB565 pixel buffer.
@@ -49,7 +55,7 @@ func (fb *Framebuffer) Char(x, y int, ch rune, f *font.Font, color uint16) {
 	for row := 0; row < f.Height; row++ {
 		bits := glyph[row]
 		for col := 0; col < f.Width; col++ {
-			if (bits>>(7-col))&1 == 1 {
+			if bits&(glyphMSB>>col) != 0 {
 				fb.SetPixel(x+col, y+row, color)
 			}
 		}
@@ -74,7 +80,7 @@ func (fb *Framebuffer) String(x, y int, s string, f *font.Font, color uint16) {
 func (fb *Framebuffer) Bar(x, y, w, h int, pct int, fg, bg uint16) {
 	filled := w * pct / 100
 	if pct > 0 {
-		filled = max(filled, 2)
+		filled = max(filled, barMinFill)
 	}
 	for row := y; row < y+h; row++ {
 		for col := x; col < x+w; col++ {

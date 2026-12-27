@@ -1,6 +1,8 @@
 package screen
 
 import (
+	"math"
+
 	"github.com/cafedomingo/SKU_RM0004/internal/config"
 	"github.com/cafedomingo/SKU_RM0004/internal/font"
 	"github.com/cafedomingo/SKU_RM0004/internal/format"
@@ -59,27 +61,16 @@ func (s *sparklineScreen) Draw() {
 
 // drawTicker renders the cycling ticker row at y=0.
 // All phases use the same color since they share the row.
-// Phase 0 = hostname, phase 1 = IPv4, phase 2 = IPv6.
 func drawTicker(fb *st7735.Framebuffer, f *font.Font, c sysinfo.Collector, s *sparklineScreen) {
-	var text string
-
-	switch s.tickerPhase {
-	case 0:
-		text = c.Hostname()
-	case 1:
-		text = c.IPv4Address()
-	case 2:
-		text = c.IPv6Suffix()
+	items := []string{c.Hostname(), c.IPv4Address()}
+	if v6 := c.IPv6Suffix(); v6 != "" && v6 != sysinfo.NoIPv6 {
+		items = append(items, v6)
 	}
 
-	fb.String(0, 1, text, f, theme.ColorIdentity)
-
-	// Advance: hostname -> ipv4 -> ipv6 (if available) -> hostname
-	s.tickerPhase++
-	hasIPv6 := c.IPv6Suffix() != "" && c.IPv6Suffix() != sysinfo.NoIPv6
-	if s.tickerPhase > 2 || (s.tickerPhase == 2 && !hasIPv6) {
-		s.tickerPhase = 0
-	}
+	// The list shrinks if IPv6 goes away mid-cycle.
+	s.tickerPhase %= len(items)
+	fb.String(0, 1, items[s.tickerPhase], f, theme.ColorIdentity)
+	s.tickerPhase = (s.tickerPhase + 1) % len(items)
 }
 
 // drawUptimeRow renders uptime on the left, update badges on the right at y=14.
@@ -169,7 +160,7 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		color := theme.ThresholdColor(val, warn, crit)
 
 		// Bar height proportional to value, with rounding and 1px minimum
-		h := int((val*float64(graphH) + 50) / 100)
+		h := int(math.Round(val * graphH / 100))
 		if h < 1 {
 			h = 1
 		}
