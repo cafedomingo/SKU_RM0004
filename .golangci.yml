@@ -8,9 +8,12 @@ linters:
     - ineffassign
     - misspell
     - mnd
+    - modernize
+    - nolintlint
     - staticcheck
     - unconvert
     - unused
+    - usestdlibvars
 
   settings:
     mnd:

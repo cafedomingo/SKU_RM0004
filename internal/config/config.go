@@ -92,12 +92,12 @@ func (l *Loader) Load() Config {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		sep := strings.IndexByte(line, '=')
-		if sep < 0 {
+		key, val, ok := strings.Cut(line, "=")
+		if !ok {
 			continue
 		}
-		key := strings.TrimSpace(line[:sep])
-		val := strings.TrimSpace(line[sep+1:])
+		key = strings.TrimSpace(key)
+		val = strings.TrimSpace(val)
 
 		switch key {
 		case keyScreen:

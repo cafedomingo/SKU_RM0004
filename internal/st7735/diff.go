@@ -19,7 +19,7 @@ func DiffRegions(front, back *Framebuffer) []Region {
 	var regions []Region
 	dirtyStart := -1
 
-	for y := 0; y < Height; y++ {
+	for y := range Height {
 		rowOffset := y * Width
 		dirty := rowDirty(front.Pixels[rowOffset:rowOffset+Width], back.Pixels[rowOffset:rowOffset+Width])
 
@@ -44,7 +44,7 @@ func appendStripRegions(regions []Region, front, back *Framebuffer, y, h int) []
 	var colDirty [Width]bool
 	for row := y; row < y+h; row++ {
 		offset := row * Width
-		for x := 0; x < Width; x++ {
+		for x := range Width {
 			if front.Pixels[offset+x] != back.Pixels[offset+x] {
 				colDirty[x] = true
 			}
@@ -53,7 +53,7 @@ func appendStripRegions(regions []Region, front, back *Framebuffer, y, h int) []
 
 	runStart := -1 // start of the current region's columns
 	runEnd := -1   // last dirty column seen
-	for x := 0; x < Width; x++ {
+	for x := range Width {
 		if !colDirty[x] {
 			continue
 		}

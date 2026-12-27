@@ -71,11 +71,11 @@ func writePNG(path string, fb *st7735.Framebuffer) {
 		img = image.NewRGBA(image.Rect(0, 0, w, h))
 	}
 
-	for y := 0; y < st7735.Height; y++ {
-		for x := 0; x < st7735.Width; x++ {
+	for y := range st7735.Height {
+		for x := range st7735.Width {
 			c := rgb565ToRGBA(fb.Pixels[y*st7735.Width+x])
-			for dy := 0; dy < scale; dy++ {
-				for dx := 0; dx < scale; dx++ {
+			for dy := range scale {
+				for dx := range scale {
 					img.Set(x*scale+dx, y*scale+dy, c)
 				}
 			}

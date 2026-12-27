@@ -42,10 +42,7 @@ func (d *diagnosticScreen) Update(cfg config.Config) {
 
 	// Determine which rows to render
 	start := d.page * diagRowsPerPage
-	end := start + diagRowsPerPage
-	if end > len(d.rows) {
-		end = len(d.rows)
-	}
+	end := min(start+diagRowsPerPage, len(d.rows))
 
 	// Render rows
 	for i, row := range d.rows[start:end] {
@@ -55,10 +52,7 @@ func (d *diagnosticScreen) Update(cfg config.Config) {
 		} else {
 			d.back.String(0, y, row.label, f, theme.ColorMuted)
 			vw := format.StringWidth(row.value, f)
-			vx := st7735.Width - vw
-			if vx < 0 {
-				vx = 0
-			}
+			vx := max(st7735.Width-vw, 0)
 			d.back.String(vx, y, row.value, f, row.color)
 		}
 	}

@@ -88,7 +88,7 @@ func TestDiagnosticPageWraps(t *testing.T) {
 	m := diagMock()
 	state := &diagnosticScreen{collector: m}
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		var fb st7735.Framebuffer
 		fb.Fill(theme.ColorBG)
 		state.Update(diagCfg())

@@ -71,8 +71,8 @@ func TestRect(t *testing.T) {
 	// rect at (20,30) size 10x5
 	fb.Rect(20, 30, 10, 5, color)
 
-	for y := 0; y < Height; y++ {
-		for x := 0; x < Width; x++ {
+	for y := range Height {
+		for x := range Width {
 			px := fb.Pixels[y*Width+x]
 			inRect := x >= 20 && x < 30 && y >= 30 && y < 35
 			if inRect {
@@ -119,7 +119,7 @@ func TestChar(t *testing.T) {
 		t.Errorf("row6,col7 should be background (0), got 0x%04x", fb.Pixels[6*Width+7])
 	}
 	// Row 0 (0x00): all cols should be untouched (0)
-	for col := 0; col < 8; col++ {
+	for col := range 8 {
 		if fb.Pixels[0*Width+col] != 0 {
 			t.Errorf("row0,col%d should be 0, got 0x%04x", col, fb.Pixels[0*Width+col])
 		}
@@ -178,7 +178,7 @@ func TestStringClipping(t *testing.T) {
 	}
 	// 'B' should not render at all (starts at x=164 >= 160)
 	// Verify columns 0..155 in row 2 are all zero (no 'B' bled in)
-	for x := 0; x < 156; x++ {
+	for x := range 156 {
 		if fb.Pixels[2*Width+x] != 0 {
 			t.Errorf("unexpected pixel at (%d,2) = 0x%04x", x, fb.Pixels[2*Width+x])
 		}
@@ -216,8 +216,8 @@ func TestBar0Percent(t *testing.T) {
 	const bg uint16 = 0x001F
 	fb.Bar(0, 0, 60, 5, 0, fg, bg)
 
-	for x := 0; x < 60; x++ {
-		for y := 0; y < 5; y++ {
+	for x := range 60 {
+		for y := range 5 {
 			if fb.Pixels[y*Width+x] != bg {
 				t.Errorf("0%% bar: (%d,%d) should be bg, got 0x%04x", x, y, fb.Pixels[y*Width+x])
 			}
@@ -231,8 +231,8 @@ func TestBar100Percent(t *testing.T) {
 	const bg uint16 = 0x001F
 	fb.Bar(0, 0, 60, 5, 100, fg, bg)
 
-	for x := 0; x < 60; x++ {
-		for y := 0; y < 5; y++ {
+	for x := range 60 {
+		for y := range 5 {
 			if fb.Pixels[y*Width+x] != fg {
 				t.Errorf("100%% bar: (%d,%d) should be fg, got 0x%04x", x, y, fb.Pixels[y*Width+x])
 			}

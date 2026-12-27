@@ -38,7 +38,7 @@ func TestSparklineHistoryShift(t *testing.T) {
 
 	state := &sparklineScreen{collector: m}
 	// Pre-fill with known values
-	for i := 0; i < SparklineHistory; i++ {
+	for i := range SparklineHistory {
 		state.cpuHistory[i] = float64(i * 5)
 		state.ramHistory[i] = float64(i * 3)
 	}
