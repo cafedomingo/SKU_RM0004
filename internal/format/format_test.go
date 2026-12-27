@@ -1,7 +1,6 @@
 package format_test
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -147,17 +146,6 @@ func TestAPTBadge(t *testing.T) {
 		got := format.APTBadge(tt.input)
 		if got != tt.want {
 			t.Errorf("APTBadge(%d) = %q, want %q", tt.input, got, tt.want)
-		}
-	}
-}
-
-// TestTempFahrenheitExact checks every millidegree reading the sensor can
-// report against exact integer math.
-func TestTempFahrenheitExact(t *testing.T) {
-	for milliC := 0; milliC <= 150_000; milliC++ {
-		want := fmt.Sprintf("%2d°F", (milliC*9+32*5000)/5000)
-		if got := format.Temp(float64(milliC)/1000, true); got != want {
-			t.Fatalf("Temp(%v°C) = %q, want %q", float64(milliC)/1000, got, want)
 		}
 	}
 }

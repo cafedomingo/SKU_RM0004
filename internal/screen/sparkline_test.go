@@ -106,6 +106,18 @@ func TestSparklineTickerCycle(t *testing.T) {
 			t.Errorf("after phase 1: got %d, want 0", state.tickerPhase)
 		}
 	})
+
+	t.Run("ipv6_lost_mid_cycle", func(t *testing.T) {
+		m := sparkMock()
+		state := &sparklineScreen{collector: m, tickerPhase: 2}
+		m.IPv6 = sysinfo.NoIPv6
+
+		// Phase 2 no longer exists, so it shows the hostname and moves to IPv4.
+		state.Update(sparkCfg())
+		if state.tickerPhase != 1 {
+			t.Errorf("after lost IPv6: got %d, want 1", state.tickerPhase)
+		}
+	})
 }
 
 // TestSparklineThresholdColors verifies that sparkline bars use the correct
