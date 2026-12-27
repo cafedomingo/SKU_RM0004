@@ -1,6 +1,8 @@
 package screen
 
 import (
+	"math"
+
 	"github.com/cafedomingo/SKU_RM0004/internal/config"
 	"github.com/cafedomingo/SKU_RM0004/internal/font"
 	"github.com/cafedomingo/SKU_RM0004/internal/format"
@@ -165,8 +167,6 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		graphY   = 37
 		graphH   = 18
 		graphEnd = graphY + graphH - 1
-
-		pctHalf = 100 / 2
 	)
 
 	for i, val := range history {
@@ -177,7 +177,7 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		color := theme.ThresholdColor(val, warn, crit)
 
 		// Bar height proportional to value, with rounding and 1px minimum
-		h := int((val*graphH + pctHalf) / 100)
+		h := int(math.Round(val * graphH / 100))
 		if h < 1 {
 			h = 1
 		}
