@@ -160,13 +160,7 @@ func drawSparklineGraph(fb *st7735.Framebuffer, xOff int, history []float64, war
 		color := theme.ThresholdColor(val, warn, crit)
 
 		// Bar height proportional to value, with rounding and 1px minimum
-		h := int(math.Round(val * graphH / 100))
-		if h < 1 {
-			h = 1
-		}
-		if h > graphH {
-			h = graphH
-		}
+		h := min(max(int(math.Round(val*graphH/100)), 1), graphH)
 
 		fb.Rect(x, graphEnd-h+1, barW, h, color)
 	}

@@ -80,8 +80,7 @@ func ParseBDF(r io.Reader, wanted map[rune]bool) ([]BDFGlyph, error) {
 		for scanner.Scan() {
 			line = scanner.Text()
 
-			if strings.HasPrefix(line, "ENCODING ") {
-				val := strings.TrimPrefix(line, "ENCODING ")
+			if val, ok := strings.CutPrefix(line, "ENCODING "); ok {
 				n, err := strconv.Atoi(strings.TrimSpace(val))
 				if err != nil {
 					return nil, fmt.Errorf("bad ENCODING: %q", val)

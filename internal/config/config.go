@@ -92,12 +92,12 @@ func (l *Loader) Load() Config {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		sep := strings.IndexByte(line, '=')
-		if sep < 0 {
+		key, val, ok := strings.Cut(line, "=")
+		if !ok {
 			continue
 		}
-		key := strings.TrimSpace(line[:sep])
-		val := strings.TrimSpace(line[sep+1:])
+		key = strings.TrimSpace(key)
+		val = strings.TrimSpace(val)
 
 		switch key {
 		case keyScreen:
@@ -113,13 +113,7 @@ func (l *Loader) Load() Config {
 				l.logger.Warn("config: invalid refresh value, using default", "value", val)
 				cfg.Refresh = DefaultRefresh
 			} else {
-				d := time.Duration(n) * time.Second
-				if d < MinRefresh {
-					d = MinRefresh
-				} else if d > MaxRefresh {
-					d = MaxRefresh
-				}
-				cfg.Refresh = d
+				cfg.Refresh = min(max(time.Duration(n)*time.Second, MinRefresh), MaxRefresh)
 			}
 		case keyTempUnit:
 			if val == TempCelsius || val == TempFahrenheit {

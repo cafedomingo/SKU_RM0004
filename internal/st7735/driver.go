@@ -111,10 +111,7 @@ func (d *display) burstEnd() {
 // burstSend writes data in chunks of burstMaxLen with inter-chunk delays.
 func (d *display) burstSend(data []byte) {
 	for offset := 0; offset < len(data); {
-		chunk := len(data) - offset
-		if chunk > burstMaxLen {
-			chunk = burstMaxLen
-		}
+		chunk := min(len(data)-offset, burstMaxLen)
 		if _, err := d.dev.Write(data[offset : offset+chunk]); err != nil {
 			d.logger.Warn("burst send failed", "offset", offset, "error", err)
 		}
