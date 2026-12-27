@@ -17,8 +17,7 @@ const (
 
 	mhzPerGHz = 1000
 
-	fahrenheitPerCelsius = 9.0 / 5
-	fahrenheitOffset     = 32
+	fahrenheitOffset = 32
 
 	aptBadgeMax = 99
 )
@@ -79,7 +78,7 @@ func Pct(v float64) string {
 
 // CelsiusToF converts Celsius to Fahrenheit
 func CelsiusToF(c float64) float64 {
-	return c*fahrenheitPerCelsius + fahrenheitOffset
+	return c*9/5 + fahrenheitOffset
 }
 
 // StringWidth returns the pixel width of s when rendered in the given font.
