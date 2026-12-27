@@ -21,13 +21,6 @@ const (
 	badgeGap  = 3  // pixel gap between adjacent badges/elements
 )
 
-// Ticker phases, in display order.
-const (
-	tickerHostname = iota
-	tickerIPv4
-	tickerIPv6
-)
-
 type sparklineScreen struct {
 	disp        st7735.Display
 	collector   sysinfo.Collector
@@ -69,25 +62,15 @@ func (s *sparklineScreen) Draw() {
 // drawTicker renders the cycling ticker row at y=0.
 // All phases use the same color since they share the row.
 func drawTicker(fb *st7735.Framebuffer, f *font.Font, c sysinfo.Collector, s *sparklineScreen) {
-	var text string
-
-	switch s.tickerPhase {
-	case tickerHostname:
-		text = c.Hostname()
-	case tickerIPv4:
-		text = c.IPv4Address()
-	case tickerIPv6:
-		text = c.IPv6Suffix()
+	items := []string{c.Hostname(), c.IPv4Address()}
+	if v6 := c.IPv6Suffix(); v6 != "" && v6 != sysinfo.NoIPv6 {
+		items = append(items, v6)
 	}
 
-	fb.String(0, 1, text, f, theme.ColorIdentity)
-
-	// Advance: hostname -> ipv4 -> ipv6 (if available) -> hostname
-	s.tickerPhase++
-	hasIPv6 := c.IPv6Suffix() != "" && c.IPv6Suffix() != sysinfo.NoIPv6
-	if s.tickerPhase > tickerIPv6 || (s.tickerPhase == tickerIPv6 && !hasIPv6) {
-		s.tickerPhase = tickerHostname
-	}
+	// The list shrinks if IPv6 goes away mid-cycle.
+	s.tickerPhase %= len(items)
+	fb.String(0, 1, items[s.tickerPhase], f, theme.ColorIdentity)
+	s.tickerPhase = (s.tickerPhase + 1) % len(items)
 }
 
 // drawUptimeRow renders uptime on the left, update badges on the right at y=14.
