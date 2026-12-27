@@ -113,13 +113,7 @@ func (l *Loader) Load() Config {
 				l.logger.Warn("config: invalid refresh value, using default", "value", val)
 				cfg.Refresh = DefaultRefresh
 			} else {
-				d := time.Duration(n) * time.Second
-				if d < MinRefresh {
-					d = MinRefresh
-				} else if d > MaxRefresh {
-					d = MaxRefresh
-				}
-				cfg.Refresh = d
+				cfg.Refresh = min(max(time.Duration(n)*time.Second, MinRefresh), MaxRefresh)
 			}
 		case keyTempUnit:
 			if val == TempCelsius || val == TempFahrenheit {
